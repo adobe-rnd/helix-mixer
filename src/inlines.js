@@ -12,6 +12,7 @@
 
 import { ffetch, FetchTimeoutError, withTimeout } from './util.js';
 import { readResponseText } from './decompress.js';
+import { noteInline } from './log.js';
 import {
   BACKEND_FETCH_TIMEOUT,
   getTimeout,
@@ -361,6 +362,7 @@ async function fetchInline(ctx, inlineErrors, kind, path, url, init) {
     ctx.attributes.inlineDateUnknown = true;
     return null;
   }
+  noteInline(ctx);
   const start = Date.now();
   try {
     return await ffetch(url.toString(), init, {
@@ -670,7 +672,7 @@ export default async function inlineResources(ctx, beurl, response) {
   const timeout = getTimeout(ctx, BACKEND_FETCH_TIMEOUT);
   const start = Date.now();
   try {
-    markup = await withTimeout(readResponseText(response, ctx), timeout);
+    markup = await withTimeout(readResponseText(response), timeout);
   } catch (error) {
     throw upstreamError(ctx, {
       stage: 'backend', host: beurl.host, error, timeout, start,

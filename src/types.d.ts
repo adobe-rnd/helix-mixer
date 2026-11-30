@@ -71,6 +71,8 @@ declare global {
     url: URL;
     env: Env;
     log: Console;
+    /** fields for the single per-request log entry, see `logRequest()` in log.js */
+    summary?: Record<string, any>;
     config: Config;
     // TODO: remove this
     storage: KVNamespace;

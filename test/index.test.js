@@ -11,6 +11,7 @@
  */
 
 import assert from 'node:assert';
+import sinon from 'sinon';
 import { main, makeContext } from '../src/index.js';
 
 describe('index tests', () => {
@@ -110,7 +111,15 @@ describe('index tests', () => {
         },
       };
 
-      const response = await main(request, context);
+      const info = sinon.stub(console, 'info');
+      const warn = sinon.stub(console, 'warn');
+      let response;
+      try {
+        response = await main(request, context);
+      } finally {
+        info.restore();
+        warn.restore();
+      }
       const body = await response.text();
 
       assert.strictEqual(response.status, 200);

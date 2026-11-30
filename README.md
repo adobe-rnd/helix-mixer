@@ -161,6 +161,20 @@ Every subrequest has a timeout. Each timeout is also capped by a **30s overall d
 - Fastly Compute has no `AbortController`, so the timeout is enforced with `setTimeout` and `Promise.race`; where `AbortController` exists (Cloudflare), the subrequest is also aborted.
 - Each timeout is logged with the upstream host, the elapsed time and the request ID (Fastly trace ID or Cloudflare ray ID).
 
+### Logging
+
+Each request writes a single `info` entry (an object) when the response is ready:
+
+- `requestId`, `method`, `url` and a few request headers (`x-forwarded-host`, `x-byo-cdn-type`, `x-push-invalidation`, `if-modified-since`, `if-none-match`, `user-agent`)
+- `siteKey` and the matched `pattern`
+- `backend`: the backend URL, its status and a few response headers (`content-type`, `content-encoding`, `cf-cache-status`, `location`, `x-error`)
+- `inlines`: the number of fragment / header / footer subrequests
+- `status`, `x-error` / `x-inline-error` of the response, and `duration` (ms)
+
+Warnings and errors (timeouts, failed inlines, config fetch failures) are logged separately, with the request ID.
+
+Send `x-mixer-debug: 1` to log all request, backend and response headers for that request (sensitive headers are redacted).
+
 ## Development
 
 ### Prerequisites
