@@ -208,10 +208,8 @@ export async function resolveCustomDomain(domain, requestId) {
       }),
     );
     return cname;
-  } catch (e) {
-    // All providers failed or returned null
-    // eslint-disable-next-line no-console
-    console.debug(`DoH CNAME failed for ${domain}: ${e.message || 'all providers failed'}`);
+  } catch {
+    // all providers failed or returned null; the caller logs the failure
     return null;
   }
 }

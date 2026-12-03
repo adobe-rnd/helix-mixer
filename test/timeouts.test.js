@@ -86,6 +86,7 @@ describe('subrequest timeouts', () => {
   beforeEach(() => {
     clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     sinon.stub(console, 'debug');
+    sinon.stub(console, 'info');
     sinon.stub(console, 'warn');
   });
 

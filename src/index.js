@@ -14,6 +14,7 @@ import { acmeChallenge } from './acme.js';
 import { resolveConfig } from './config.js';
 import { resolveCustomDomain } from './dns.js';
 import handler from './handler.js';
+import { logRequest, note } from './log.js';
 import { REQUEST_DEADLINE } from './timeouts.js';
 import { errorResponse, getEffectiveDomain, isCustomDomain } from './util.js';
 
@@ -27,10 +28,13 @@ import { errorResponse, getEffectiveDomain, isCustomDomain } from './util.js';
 export async function makeContext(ectx, req, env, invocation = {}) {
   /** @type {Context} */
   // @ts-ignore
+  const now = Date.now();
   const ctx = {
     executionContext: ectx,
+    // fields for the request log, see logRequest()
+    summary: { start: now, url: req.url },
     // all subrequests together must finish within the overall deadline
-    deadline: Date.now() + REQUEST_DEADLINE,
+    deadline: now + REQUEST_DEADLINE,
     // Fastly trace ID (from the adapter) or Cloudflare ray ID, to correlate logs
     requestId: invocation?.requestId || req.headers.get('cf-ray') || req.headers.get('x-request-id') || '-',
   };
@@ -42,7 +46,7 @@ export async function makeContext(ectx, req, env, invocation = {}) {
     const effectiveDomain = getEffectiveDomain(req);
     const networkOrigin = await resolveCustomDomain(effectiveDomain, ctx.requestId);
     if (networkOrigin) {
-      console.debug(`Resolving custom domain ${effectiveDomain} to ${networkOrigin}`);
+      note(ctx, { networkOrigin });
       ctx.url.host = networkOrigin;
     } else {
       console.warn(`Failed to resolve custom domain ${ctx.url.hostname}`);
@@ -78,26 +82,20 @@ export async function makeContext(ectx, req, env, invocation = {}) {
 }
 
 /**
- * Universal entrypoint used by helix-deploy edge adapters and Cloudflare.
+ * @param {Context} ctx
  * @param {Request} request
  * @param {object} context
+ * @returns {Promise<Response>}
  */
-export async function main(request, context = {}) {
-  const env = context.env || {};
-  const pctx = context.executionContext || {};
-  const ctx = await makeContext(pctx, request, env, context.invocation);
-
+async function route(ctx, request, context) {
   const { pathname } = new URL(request.url);
   if (request.method === 'GET' && pathname.startsWith('/.well-known/acme-challenge/')) {
-    ctx.log.info('[main] Routing to ACME challenge handler');
     return acmeChallenge(request, context);
   }
 
   try {
     const config = await resolveConfig(ctx);
     ctx.config = config;
-
-    ctx.log.debug('resolved config: ', JSON.stringify(config));
     if (!config) {
       return errorResponse(404, 'config not found');
     }
@@ -112,4 +110,18 @@ export async function main(request, context = {}) {
     ctx.log.error(e, e.stack);
     return errorResponse(500, 'internal server error');
   }
+}
+
+/**
+ * Universal entrypoint used by helix-deploy edge adapters and Cloudflare.
+ * @param {Request} request
+ * @param {object} context
+ */
+export async function main(request, context = {}) {
+  const env = context.env || {};
+  const pctx = context.executionContext || {};
+  const ctx = await makeContext(pctx, request, env, context.invocation);
+  const response = await route(ctx, request, context);
+  logRequest(ctx, response);
+  return response;
 }

@@ -11,8 +11,9 @@
  */
 
 import { decompressResponse } from './decompress.js';
+import { note } from './log.js';
 import {
-  errorWithResponse, globToRegExp, hostGlobToRegExp, redactHeaders,
+  errorWithResponse, globToRegExp, hostGlobToRegExp,
 } from './util.js';
 import {
   CONFIG_FETCH_TIMEOUT, fetchUpstream, NO_STORE_HEADERS, readEnv,
@@ -130,7 +131,7 @@ function applyOriginOverrides(ctx, backend) {
   if (!matchKey) {
     return;
   }
-  ctx.log.debug(`applying originOverride for origin=${incomingOrigin} (matched ${matchKey})`);
+  note(ctx, { originOverride: matchKey });
   Object.assign(backend, originOverrides[matchKey]);
 }
 
@@ -142,7 +143,6 @@ function applyOriginOverrides(ctx, backend) {
 export async function resolveConfig(ctx) {
   const { log } = ctx;
 
-  log.debug('headers: ', redactHeaders(ctx.info.headers), ctx.info.headers.referer);
   const isDev = await readEnv(ctx, 'DEV') === 'true';
   let ref;
   let site;
@@ -156,14 +156,12 @@ export async function resolveConfig(ctx) {
   } else {
     ([ref, site, org] = ctx.info.subdomain.split('--'));
   }
-  log.debug('rso: ', ref, site, org, isDev);
   if (!org) {
     throw errorWithResponse(404, 'missing org');
   }
   if (!site) {
     throw errorWithResponse(404, 'missing site');
   }
-  log.debug(`org=${org} site=${site} pathname=${ctx.url.pathname}`);
 
   const siteKey = `${ref}--${site}--${org}`;
 
@@ -193,8 +191,8 @@ export async function resolveConfig(ctx) {
     });
     if (!res.ok) {
       if (res.status === 404) {
-        // throw errorWithResponse(404, 'config not found');
-        log.warn('config not found');
+        // no mixer config for the site: an expected case, recorded in the request log
+        note(ctx, { configNotFound: true });
         rawConfig = {
           patterns: {},
           backends: {},
@@ -311,8 +309,6 @@ export async function resolveConfig(ctx) {
   } else {
     pathname = `${bePathPrefix ? `/${bePathPrefix}` : ''}${ctx.url.pathname}`;
   }
-
-  log.debug(`pattern=${pattern} origin=${backend.origin} inpath=${ctx.url.pathname} bepath=${pathname}`);
 
   /** @type {Config} */
   const resolved = {

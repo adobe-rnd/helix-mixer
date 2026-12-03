@@ -10,7 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
-import { redactHeaders } from './util.js';
+import { note, noteBackend } from './log.js';
 import { BACKEND_FETCH_TIMEOUT, fetchUpstream, readEnv } from './timeouts.js';
 import inlineResources, { canInline } from './inlines.js';
 
@@ -32,9 +32,11 @@ function notModified(ctx, headers, status) {
     return false;
   }
   if (reqHeaders['if-none-match'] || ctx.attributes.inlineDateUnknown) {
-    ctx.log.debug('Not answering 304 for merged page:', {
-      ifNoneMatch: !!reqHeaders['if-none-match'],
-      inlineDateUnknown: !!ctx.attributes.inlineDateUnknown,
+    note(ctx, {
+      notModifiedSkipped: {
+        ifNoneMatch: !!reqHeaders['if-none-match'],
+        inlineDateUnknown: !!ctx.attributes.inlineDateUnknown,
+      },
     });
     return false;
   }
@@ -63,8 +65,6 @@ export default async function handler(ctx) {
   );
   const isPipelineReq = beurl.origin === 'https://pipeline-cloudflare.adobecommerce.live';
 
-  ctx.log.debug('fetching: ', beurl);
-
   const productPipelineToken = isPipelineReq ? await readEnv(ctx, 'PRODUCT_PIPELINE_TOKEN') : undefined;
   const fetchHeaders = {
     ...ctx.info.headers,
@@ -89,8 +89,6 @@ export default async function handler(ctx) {
     CONDITIONAL_HEADERS.forEach((name) => delete fetchHeaders[name]);
   }
 
-  ctx.log.debug('Fetching with headers:', redactHeaders(fetchHeaders));
-
   // timeouts and network errors become a 502; upstream responses (incl. 5xx) pass through
   let beresp = await fetchUpstream(ctx, {
     stage: 'backend',
@@ -108,12 +106,7 @@ export default async function handler(ctx) {
     timeout: BACKEND_FETCH_TIMEOUT,
   });
 
-  ctx.log.debug('Backend response headers:', {
-    status: beresp.status,
-    contentType: beresp.headers.get('content-type'),
-    contentEncoding: beresp.headers.get('content-encoding'),
-    cacheStatus: beresp.headers.get('cf-cache-status'),
-  });
+  noteBackend(ctx, beurl, fetchHeaders, beresp);
 
   beresp = await inlineResources(ctx, beurl, beresp);
 
@@ -135,10 +128,7 @@ export default async function handler(ctx) {
   }
 
   if (checkConditional && notModified(ctx, headers, beresp.status)) {
-    ctx.log.debug('Answering 304 for merged page:', {
-      ifModifiedSince: ctx.info.headers['if-modified-since'],
-      lastModified: headers.get('last-modified'),
-    });
+    note(ctx, { lastModified: headers.get('last-modified') });
     headers.delete('content-length');
     headers.delete('content-encoding');
     await beresp.body?.cancel();

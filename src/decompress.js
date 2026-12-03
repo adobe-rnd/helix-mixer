@@ -36,11 +36,9 @@ export async function decompressResponse(response, ctx) {
     if (contentEncoding === 'gzip') {
       // Use DecompressionStream for gzip
       decompressedStream = response.body.pipeThrough(new DecompressionStream('gzip'));
-      ctx.log.debug('Decompressing gzip response');
     } else if (contentEncoding === 'deflate') {
       // Use DecompressionStream for deflate
       decompressedStream = response.body.pipeThrough(new DecompressionStream('deflate'));
-      ctx.log.debug('Decompressing deflate response');
     } else {
       // Unknown encoding, return as-is
       ctx.log.warn(`Unknown content-encoding: ${contentEncoding}, returning compressed response`);
@@ -76,10 +74,9 @@ export async function decompressResponse(response, ctx) {
  * DecompressionStream to fail on already-plain bytes.
  *
  * @param {Response} response - The potentially compressed response
- * @param {object} ctx - Context object with logging
  * @returns {Promise<string>} - The decompressed text content
  */
-export async function readResponseText(response, ctx) {
+export async function readResponseText(response) {
   const contentEncoding = response.headers.get('content-encoding');
   if (!contentEncoding || contentEncoding === 'identity') {
     return response.text();
@@ -95,13 +92,11 @@ export async function readResponseText(response, ctx) {
 
   if (isGzip || isDeflate) {
     const format = isGzip ? 'gzip' : 'deflate';
-    ctx.log.debug(`Decompressing ${format} response body`);
     const stream = new Response(bytes).body.pipeThrough(
       new DecompressionStream(format),
     );
     return new Response(stream).text();
   }
 
-  ctx.log.debug('Response body already decompressed despite content-encoding header');
   return new TextDecoder().decode(bytes);
 }

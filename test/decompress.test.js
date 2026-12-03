@@ -141,7 +141,7 @@ describe('decompress', () => {
   describe('readResponseText', () => {
     it('should read uncompressed text', async () => {
       const response = new Response('Plain text content');
-      const text = await readResponseText(response, mockCtx);
+      const text = await readResponseText(response);
       assert.strictEqual(text, 'Plain text content');
     });
 
@@ -153,7 +153,7 @@ describe('decompress', () => {
         headers: { 'content-encoding': 'gzip' },
       });
 
-      const text = await readResponseText(response, mockCtx);
+      const text = await readResponseText(response);
       assert.strictEqual(text, originalText);
     });
 
@@ -168,7 +168,7 @@ describe('decompress', () => {
         },
       });
 
-      const text = await readResponseText(response, mockCtx);
+      const text = await readResponseText(response);
       assert.strictEqual(text, html);
     });
   });

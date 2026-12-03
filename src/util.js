@@ -119,8 +119,7 @@ export async function fetchWithTimeout(url, init, timeout, read) {
 }
 
 /**
- * Fetch with debug logging and an optional timeout. See {@link fetchWithTimeout}
- * for `timeout` and `read`.
+ * Fetch with an optional timeout. See {@link fetchWithTimeout} for `timeout` and `read`.
  *
  * @type {<T = import("@cloudflare/workers-types").Response>(
  *  url: string|URL,
@@ -129,21 +128,13 @@ export async function fetchWithTimeout(url, init, timeout, read) {
  * ) => Promise<T>}
  */
 export const ffetch = async (url, init, { timeout, read } = {}) => {
-  const onResponse = (resp) => {
-    console.debug({
-      url,
-      status: resp.status,
-      statusText: resp.statusText,
-      headers: redactHeaders(Object.fromEntries(resp.headers)),
-    });
-    return read ? read(resp) : resp;
-  };
   if (typeof timeout === 'number') {
     // @ts-ignore
-    return fetchWithTimeout(url, init, timeout, onResponse);
+    return fetchWithTimeout(url, init, timeout, read);
   }
   // @ts-ignore
-  return onResponse(await fetch(url, init));
+  const resp = await fetch(url, init);
+  return read ? read(resp) : resp;
 };
 
 /**
