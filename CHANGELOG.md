@@ -1,3 +1,10 @@
+## [1.11.4](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.3...v1.11.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* log one entry per request instead of per step ([8878b0e](https://github.com/adobe-rnd/helix-mixer/commit/8878b0efdc706e0241b51b2759f087a0c63a2a36))
+
 ## [1.11.3](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.2...v1.11.3) (2026-11-18)
 
 
