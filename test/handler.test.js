@@ -221,6 +221,7 @@ describe('handler tests', () => {
       'main--site--org.aem.live',
       'main--site--org.aem.page',
       'demo.adobeaem.workers.dev',
+      'pipeline-cloudflare.adobecommerce.live',
     ].forEach((origin) => {
       it(`forwards a site token to ${origin}`, async () => {
         assert.strictEqual((await send(origin, siteToken)).authorization, siteToken);
@@ -229,7 +230,7 @@ describe('handler tests', () => {
 
     [
       'backend.example',
-      'pipeline-cloudflare.adobecommerce.live',
+      'pipeline-cloudflare.adobecommerce.live.example.com',
       'main--site--org.aem.live.example.com',
     ].forEach((origin) => {
       it(`strips a site token for ${origin}`, async () => {

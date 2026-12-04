@@ -69,7 +69,8 @@ export default async function handler(ctx) {
   const productPipelineToken = isPipelineReq ? await readEnv(ctx, 'PRODUCT_PIPELINE_TOKEN') : undefined;
   const inboundHeaders = { ...ctx.info.headers };
   // Edge Delivery site tokens (e.g. added by AEM Sidekick) only go to Edge Delivery origins
-  if (isSiteToken(inboundHeaders.authorization) && !isEdgeOrigin(beurl)) {
+  // and the product pipeline, which passes them on to the site's Edge Delivery origin
+  if (isSiteToken(inboundHeaders.authorization) && !isEdgeOrigin(beurl) && !isPipelineReq) {
     delete inboundHeaders.authorization;
   }
   const fetchHeaders = {
