@@ -16,6 +16,8 @@ import {
   globToRegExp,
   hostGlobToRegExp,
   isCustomDomain,
+  isEdgeOrigin,
+  isSiteToken,
   redactHeaders,
 } from '../src/util.js';
 
@@ -171,6 +173,50 @@ describe('util tests', () => {
         headers: { 'x-custom-domain': 'example.com' },
       });
       assert.strictEqual(isCustomDomain(ciUrl2, reqWithHeader2), true);
+    });
+  });
+
+  describe('isSiteToken', () => {
+    [
+      'token hlx_abc',
+      'token hlxtst_eyJhbGciOiJSUzI1NiJ9.e30.sig',
+      'Token hlx_abc',
+      '  token  hlxtst_abc',
+    ].forEach((value) => {
+      it(`detects ${value.trim()}`, () => {
+        assert.strictEqual(isSiteToken(value), true);
+      });
+    });
+
+    [
+      undefined,
+      '',
+      'Bearer hlx_abc',
+      'token abc',
+      'token eyJhbGciOiJSUzI1NiJ9.e30.sig',
+      'token xhlx_abc',
+      'Basic dXNlcjpwYXNz',
+    ].forEach((value) => {
+      it(`ignores ${JSON.stringify(value)}`, () => {
+        assert.strictEqual(isSiteToken(value), false);
+      });
+    });
+  });
+
+  describe('isEdgeOrigin', () => {
+    [
+      ['https://main--site--org.aem.live/', true],
+      ['https://main--site--org.aem.page/x', true],
+      ['https://demo.adobeaem.workers.dev/', true],
+      ['http://main--site--org.aem.live/', false],
+      ['https://main--site--org.aem.network/', false],
+      ['https://aem.live.example.com/', false],
+      ['https://demo.notadobeaem.workers.dev/', false],
+      ['https://pipeline-cloudflare.adobecommerce.live/', false],
+    ].forEach(([url, expected]) => {
+      it(`${expected ? 'accepts' : 'rejects'} ${url}`, () => {
+        assert.strictEqual(isEdgeOrigin(new URL(url)), expected);
+      });
     });
   });
 

@@ -122,6 +122,15 @@ Backends may define an `originOverrides` map to conditionally override backend p
 - Injects `x-robots-tag: noindex, nofollow` when the request has no `x-forwarded-host` header
 - Cloudflare string env bindings may be exposed asynchronously by edge adapters, so mixer awaits token/config/dev env values before using them
 
+### Site Authentication
+
+Mixer doesn't enforce access itself: protected Edge Delivery sites check the request's `authorization` header at the origin, and a rejected request (e.g. `401`) passes through unchanged.
+
+- An `authorization: token <site token>` header on the incoming request is forwarded to the backend when it's an Edge Delivery origin (`https://*.aem.page`, `*.aem.live`, `*.adobeaem.workers.dev`)
+- Edge Delivery site tokens (`hlx_…` site secrets, `hlxtst_…` login tokens such as those sent by AEM Sidekick) are stripped for any other backend, so they never reach third-party origins. Other `authorization` values are forwarded as before, and `authorization` in a backend's `headers` config always wins
+- Nav, footer and inline fragments are fetched with the incoming `authorization` only when they're on the page's own Edge Delivery origin, and redirects aren't followed
+- Don't put a site token in `mixerConfig`: it's in the public config scope, and Mixer would send it with every request, which removes the site's protection
+
 ### Content Images
 - Requests whose path contains `/content-images/media_` are always routed to `{ref}--{site}--{org}.aem.live`, regardless of configured patterns
 

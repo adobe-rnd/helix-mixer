@@ -11,6 +11,7 @@
  */
 
 import { note, noteBackend } from './log.js';
+import { isEdgeOrigin, isSiteToken } from './util.js';
 import { BACKEND_FETCH_TIMEOUT, fetchUpstream, readEnv } from './timeouts.js';
 import inlineResources, { canInline } from './inlines.js';
 
@@ -66,8 +67,13 @@ export default async function handler(ctx) {
   const isPipelineReq = beurl.origin === 'https://pipeline-cloudflare.adobecommerce.live';
 
   const productPipelineToken = isPipelineReq ? await readEnv(ctx, 'PRODUCT_PIPELINE_TOKEN') : undefined;
+  const inboundHeaders = { ...ctx.info.headers };
+  // Edge Delivery site tokens (e.g. added by AEM Sidekick) only go to Edge Delivery origins
+  if (isSiteToken(inboundHeaders.authorization) && !isEdgeOrigin(beurl)) {
+    delete inboundHeaders.authorization;
+  }
   const fetchHeaders = {
-    ...ctx.info.headers,
+    ...inboundHeaders,
     // Always force gzip/deflate to prevent brotli cache poisoning.
     // Fastly's local cache doesn't include accept-encoding in the cache key, so if one request
     // caches a brotli response, subsequent requests could receive it even if they don't

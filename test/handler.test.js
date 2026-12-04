@@ -193,6 +193,64 @@ describe('handler tests', () => {
     assert.strictEqual(res.headers.get('cf-cache-status'), null);
     assert.strictEqual(res.headers.get('x-other'), 'kept');
   });
+  describe('site token scoping', () => {
+    const siteToken = 'token hlxtst_site-token';
+    let sentInit;
+
+    const send = async (origin, authorization, backendHeaders) => {
+      globalThis.fetch = async (_url, init) => {
+        sentInit = init;
+        return new Response('ok', { status: 200, headers: { 'content-type': 'text/plain' } });
+      };
+      const ctx = TEST_CONTEXT({
+        url: new URL('https://main--site--org.aem.network/page'),
+        info: { headers: { host: 'main--site--org.aem.network', authorization } },
+        config: {
+          protocol: 'https',
+          origin,
+          pathname: '/page',
+          backend: { origin, ...(backendHeaders ? { headers: backendHeaders } : {}) },
+        },
+      });
+      const res = await handler(ctx);
+      assert.strictEqual(res.status, 200);
+      return sentInit.headers;
+    };
+
+    [
+      'main--site--org.aem.live',
+      'main--site--org.aem.page',
+      'demo.adobeaem.workers.dev',
+    ].forEach((origin) => {
+      it(`forwards a site token to ${origin}`, async () => {
+        assert.strictEqual((await send(origin, siteToken)).authorization, siteToken);
+      });
+    });
+
+    [
+      'backend.example',
+      'pipeline-cloudflare.adobecommerce.live',
+      'main--site--org.aem.live.example.com',
+    ].forEach((origin) => {
+      it(`strips a site token for ${origin}`, async () => {
+        assert.strictEqual((await send(origin, siteToken)).authorization, undefined);
+      });
+    });
+
+    it('strips an hlx_ site secret for non Edge Delivery backends', async () => {
+      assert.strictEqual((await send('backend.example', 'token hlx_secret')).authorization, undefined);
+    });
+
+    it('forwards other authorization to any backend', async () => {
+      assert.strictEqual((await send('backend.example', 'Bearer app-token')).authorization, 'Bearer app-token');
+    });
+
+    it('keeps authorization set in the backend config', async () => {
+      const headers = await send('backend.example', siteToken, { authorization: 'Basic abc' });
+      assert.strictEqual(headers.authorization, 'Basic abc');
+    });
+  });
+
   describe('conditional requests for inlined pages', () => {
     const NAV_URL = 'https://main--site--org.aem.live/nav.plain.html';
     const OLD = 'Mon, 01 Jan 2024 00:00:00 GMT';

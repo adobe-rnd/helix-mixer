@@ -1384,6 +1384,71 @@ describe('inlines tests', () => {
     assert.strictEqual(body, initialBody);
   });
 
+  describe('fragment authorization', () => {
+    const host = 'main--helix-website--adobe.aem.live';
+    const authorization = 'token hlxtst_site-token';
+    const cdnHeaders = { 'x-byo-cdn-type': 'akamai', 'x-push-invalidation': 'enabled' };
+    const page = '<main>\n  <p><a href="/fragments/quiz">quiz</a></p>\n</main>';
+    let requests;
+    let fragmentResponse;
+
+    const inline = (ctx) => inlineResources(
+      ctx,
+      new URL(`${ctx.config.protocol}://${ctx.config.origin}`),
+      new Response(page, { headers: { 'content-type': 'text/html' } }),
+    );
+
+    const context = (origin, headers = { ...cdnHeaders, authorization }, protocol = 'https') => TEST_CONTEXT({
+      url: new URL('https://main--helix-website--adobe.aem.network/'),
+      config: { protocol, origin, inlineFragments: { paths: ['/fragments/'] } },
+      info: { headers },
+    });
+
+    beforeEach(() => {
+      requests = [];
+      fragmentResponse = () => new Response('<div>Protected fragment</div>', { headers: { 'content-type': 'text/html' } });
+      globalThis.fetch = async (url, init) => {
+        requests.push({ url: url.toString(), init });
+        return fragmentResponse();
+      };
+    });
+
+    [
+      ['HTTPS live', 'https', host, true],
+      ['HTTPS preview', 'https', 'main--helix-website--adobe.aem.page', true],
+      ['HTTPS Adobe Worker', 'https', 'demo.adobeaem.workers.dev', true],
+      ['Product Pipeline', 'https', 'pipeline-cloudflare.adobecommerce.live', false],
+      ['HTTP live', 'http', host, false],
+    ].forEach(([name, protocol, backendHost, forwardAuth]) => {
+      it(`${forwardAuth ? 'forwards' : 'omits'} authorization for the ${name} backend`, async () => {
+        const result = await inline(context(backendHost, undefined, protocol));
+        assert.ok((await result.text()).includes('Protected fragment'));
+        assert.strictEqual(requests.length, 1);
+        assert.strictEqual(requests[0].url, `${protocol}://${backendHost}/fragments/quiz.plain.html`);
+        assert.deepStrictEqual(requests[0].init.headers, {
+          'accept-encoding': 'identity',
+          ...cdnHeaders,
+          ...(forwardAuth ? { authorization } : {}),
+        });
+        assert.strictEqual(requests[0].init.redirect, forwardAuth ? 'manual' : undefined);
+      });
+    });
+
+    it('omits authorization when the incoming request has none', async () => {
+      const result = await inline(context(host, cdnHeaders));
+      assert.ok((await result.text()).includes('Protected fragment'));
+      assert.strictEqual(requests[0].init.headers.authorization, undefined);
+      assert.strictEqual(requests[0].init.redirect, undefined);
+    });
+
+    it('leaves the link when the fragment is rejected', async () => {
+      fragmentResponse = () => new Response('Unauthorized', { status: 401 });
+      const result = await inline(context(host));
+      assert.strictEqual(await result.text(), page);
+      assert.strictEqual(requests[0].init.headers.authorization, authorization);
+    });
+  });
+
   describe('canInline', () => {
     const ctx = (config, method = 'GET') => TEST_CONTEXT({ info: { method }, config });
     const NAV = { inlineNav: true };
