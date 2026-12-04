@@ -1,3 +1,11 @@
+## [1.11.5](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.4...v1.11.5) (2026-12-04)
+
+
+### Bug Fixes
+
+* forward site tokens to the commerce pipeline ([282f4d5](https://github.com/adobe-rnd/helix-mixer/commit/282f4d59b6e214c2a0f9a65549959e1ed18888ae))
+* scope site tokens to Edge Delivery origins and forward them to fragments ([e161074](https://github.com/adobe-rnd/helix-mixer/commit/e16107444efb07f969a57647d0473d504f617847))
+
 ## [1.11.4](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.3...v1.11.4) (2026-12-03)
 
 
