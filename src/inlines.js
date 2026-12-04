@@ -10,7 +10,9 @@
  * governing permissions and limitations under the License.
  */
 
-import { ffetch, FetchTimeoutError, withTimeout } from './util.js';
+import {
+  ffetch, FetchTimeoutError, isEdgeOrigin, withTimeout,
+} from './util.js';
 import { readResponseText } from './decompress.js';
 import { noteInline } from './log.js';
 import {
@@ -418,6 +420,20 @@ function applyInlineErrors(headers, inlineErrors) {
 }
 
 /**
+ * The incoming `authorization` to send with an inline request: only to an Edge Delivery
+ * origin that is also the page's backend.
+ * @param {Context} ctx
+ * @param {URL} url inline URL
+ * @returns {string|undefined}
+ */
+function getInlineAuthorization(ctx, url) {
+  const origin = new URL(`${ctx.config.protocol}://${ctx.config.origin}`);
+  return isEdgeOrigin(url) && url.origin === origin.origin
+    ? ctx.info.headers.authorization || undefined
+    : undefined;
+}
+
+/**
  * @param {Context} ctx
  * @param {Record<string, Set<string>>} cacheKeys
  * @param {{ value: number }} lastModified
@@ -427,11 +443,15 @@ function applyInlineErrors(headers, inlineErrors) {
  */
 async function fetchFragmentMarkup(ctx, cacheKeys, lastModified, inlineErrors, path) {
   const url = getInlineUrl(ctx, path);
+  const authorization = getInlineAuthorization(ctx, url);
   const tagResponse = await fetchInline(ctx, inlineErrors, 'fragment', path.replace(/#inline$/, ''), url, {
+    // Keep credentials on the page's backend, including when it redirects.
+    ...(authorization ? { redirect: 'manual' } : {}),
     headers: {
       'accept-encoding': 'identity',
       'x-byo-cdn-type': ctx.info.headers['x-byo-cdn-type'],
       'x-push-invalidation': ctx.info.headers['x-push-invalidation'],
+      ...(authorization ? { authorization } : {}),
     },
     cf: {
       cacheEverything: false,
@@ -470,15 +490,8 @@ async function inlineTag(ctx, markup, cacheKeys, lastModified, inlineErrors, pat
   }
 
   const ppath = path.endsWith('.plain.html') ? path : `${path}.plain.html`;
-  const origin = new URL(`${ctx.config.protocol}://${ctx.config.origin}`);
-  const url = new URL(ppath, origin);
-  const isEdgeOrigin = url.protocol === 'https:'
-    && (url.hostname.endsWith('.aem.page')
-      || url.hostname.endsWith('.aem.live')
-      || url.hostname.endsWith('.adobeaem.workers.dev'));
-  const authorization = isEdgeOrigin && url.origin === origin.origin
-    ? ctx.info.headers.authorization
-    : undefined;
+  const url = new URL(ppath, `${ctx.config.protocol}://${ctx.config.origin}`);
+  const authorization = getInlineAuthorization(ctx, url);
   const tagResponse = await fetchInline(ctx, inlineErrors, tag, path, url, {
     // Keep credentials on the page's backend, including when it redirects.
     ...(authorization ? { redirect: 'manual' } : {}),

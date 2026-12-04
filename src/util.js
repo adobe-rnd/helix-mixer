@@ -45,6 +45,31 @@ export function redactHeaders(headers = {}) {
 }
 
 /**
+ * Whether the URL is an Edge Delivery origin: `*.aem.page`, `*.aem.live`
+ * or `*.adobeaem.workers.dev`, over HTTPS.
+ * @param {URL} url
+ * @returns {boolean}
+ */
+export function isEdgeOrigin(url) {
+  const { hostname } = url;
+  return url.protocol === 'https:'
+    && (hostname.endsWith('.aem.page')
+      || hostname.endsWith('.aem.live')
+      || hostname.endsWith('.adobeaem.workers.dev'));
+}
+
+/**
+ * Whether an `authorization` header value carries an Edge Delivery site token
+ * (`hlx_` site/org secrets, `hlxtst_` transient tokens from login, e.g. AEM Sidekick).
+ * A prefix check only: the token is not decoded or verified.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function isSiteToken(value) {
+  return typeof value === 'string' && /^token\s+hlx(?:tst)?_/i.test(value.trim());
+}
+
+/**
  * Thrown by {@link ffetch} / {@link withTimeout} when the response headers (and the
  * body, when the caller buffers it with `read`) didn't arrive within the timeout.
  */
