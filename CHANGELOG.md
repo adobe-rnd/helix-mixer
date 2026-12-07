@@ -1,3 +1,10 @@
+## [1.11.6](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.5...v1.11.6) (2026-12-07)
+
+
+### Bug Fixes
+
+* **config:** default omitted routing maps to empty objects ([#74](https://github.com/adobe-rnd/helix-mixer/issues/74)) ([a6173f9](https://github.com/adobe-rnd/helix-mixer/commit/a6173f9e1be9d6db4944b6ed85fb949be1dfec63))
+
 ## [1.11.5](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.4...v1.11.5) (2026-12-04)
 
 
