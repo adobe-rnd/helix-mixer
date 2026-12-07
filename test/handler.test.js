@@ -232,11 +232,13 @@ describe('handler tests', () => {
       );
     });
 
-    it('keeps the path for other backends', async () => {
-      assert.strictEqual(
-        await send('backend.example', '/shop/Shirt%20(Blue)'),
-        'https://backend.example/shop/Shirt%20(Blue)',
-      );
+    ['backend.example', 'demo.adobeaem.workers.dev', 'main--site--org.aem.live.example.com'].forEach((origin) => {
+      it(`keeps the path for ${origin}`, async () => {
+        assert.strictEqual(
+          await send(origin, '/shop/Shirt%20(Blue)'),
+          `https://${origin}/shop/Shirt%20(Blue)`,
+        );
+      });
     });
   });
 

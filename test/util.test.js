@@ -16,6 +16,7 @@ import {
   globToRegExp,
   hostGlobToRegExp,
   isCustomDomain,
+  isEdgeDeliveryHost,
   isEdgeOrigin,
   isSiteToken,
   redactHeaders,
@@ -331,6 +332,21 @@ describe('util tests', () => {
         },
       });
       assert.strictEqual(getEffectiveDomain(req), 'custom.example.com');
+    });
+  });
+
+  describe('isEdgeDeliveryHost', () => {
+    [
+      ['https://main--site--org.aem.live/', true],
+      ['https://main--site--org.aem.page/x', true],
+      ['http://main--site--org.aem.live/', true],
+      ['https://demo.adobeaem.workers.dev/', false],
+      ['https://main--site--org.aem.network/', false],
+      ['https://aem.live.example.com/', false],
+    ].forEach(([url, expected]) => {
+      it(`${expected ? 'accepts' : 'rejects'} ${url}`, () => {
+        assert.strictEqual(isEdgeDeliveryHost(new URL(url)), expected);
+      });
     });
   });
 

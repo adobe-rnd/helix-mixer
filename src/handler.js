@@ -11,7 +11,9 @@
  */
 
 import { note, noteBackend } from './log.js';
-import { isEdgeOrigin, isSiteToken, toEdgePath } from './util.js';
+import {
+  isEdgeDeliveryHost, isEdgeOrigin, isSiteToken, toEdgePath,
+} from './util.js';
 import { BACKEND_FETCH_TIMEOUT, fetchUpstream, readEnv } from './timeouts.js';
 import inlineResources, { canInline } from './inlines.js';
 
@@ -64,7 +66,7 @@ export default async function handler(ctx) {
     `${pathname}${ctx.url.search}`,
     `${protocol}://${origin}`,
   );
-  if (isEdgeOrigin(beurl)) {
+  if (isEdgeDeliveryHost(beurl)) {
     // Edge Delivery rejects other path characters, so map them to `_` (redirects can match it)
     beurl.pathname = toEdgePath(beurl.pathname);
   }

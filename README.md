@@ -135,7 +135,7 @@ Mixer doesn't enforce access itself: protected Edge Delivery sites check the req
 - Requests whose path contains `/content-images/media_` are always routed to `{ref}--{site}--{org}.aem.live`, regardless of configured patterns
 
 ### Edge Delivery Paths
-Edge Delivery (`https://*.aem.page`, `*.aem.live`, `*.adobeaem.workers.dev`) only serves paths made of `A-Z a-z 0-9 . _ - /` and answers 404 for any other character. When the backend is an Edge Delivery origin, Mixer decodes each path segment and replaces every other character with `_` before fetching. Such a page can't exist there, but a site can add a redirect for it: use the rewritten path as the redirect source.
+Edge Delivery (`*.aem.page`, `*.aem.live`) only serves paths made of `A-Z a-z 0-9 . _ - /` and answers 404 for any other character. When the backend is on one of those hosts, Mixer decodes each path segment and replaces every other character with `_` before fetching. Such a page can't exist there, but a site can add a redirect for it: use the rewritten path as the redirect source.
 
 | Request path | Fetched (and redirect source) |
 |---|---|

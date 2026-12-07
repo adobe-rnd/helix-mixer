@@ -58,6 +58,16 @@ export function isEdgeOrigin(url) {
       || hostname.endsWith('.adobeaem.workers.dev'));
 }
 
+/**
+ * Whether the URL is served by Edge Delivery itself: `*.aem.page` or `*.aem.live`.
+ * @param {URL} url
+ * @returns {boolean}
+ */
+export function isEdgeDeliveryHost(url) {
+  const { hostname } = url;
+  return hostname.endsWith('.aem.page') || hostname.endsWith('.aem.live');
+}
+
 /** Characters Edge Delivery accepts in a path segment; it answers 404 for anything else. */
 const EDGE_PATH = /^[/A-Za-z0-9._-]*$/;
 const EDGE_SEGMENT_UNSUPPORTED = /[^A-Za-z0-9._-]/gu;
