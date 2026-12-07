@@ -15,10 +15,10 @@ declare global {
   }
 
   export interface RawConfig {
-    // path pattern -> backend ID
-    patterns: Record<string, string>;
-    // backend ID -> backend configs
-    backends: Record<string, BackendConfig>;
+    // path pattern -> backend ID (defaults to an empty map)
+    patterns?: Record<string, string>;
+    // backend ID -> backend configs (defaults to an empty map)
+    backends?: Record<string, BackendConfig>;
     // inlines
     inlineNav?: boolean;
     inlineFooter?: boolean;
@@ -31,6 +31,8 @@ declare global {
    * Resolved config object
    */
   export interface Config extends RawConfig {
+    patterns: Record<string, string>;
+    backends: Record<string, BackendConfig>;
     org: string;
     site: string;
     ref: string;
