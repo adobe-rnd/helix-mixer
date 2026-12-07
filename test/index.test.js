@@ -126,5 +126,52 @@ describe('index tests', () => {
       assert.strictEqual(response.headers.get('content-type'), 'text/plain');
       assert.strictEqual(body, `${token}.thumbprint`);
     });
+
+    describe('edge delivery path characters', () => {
+      const mixerConfig = {
+        patterns: {
+          '/shop/Shirt%20*': 'shop',
+          '/eds/**': 'eds',
+          '/missing/**': 'missing',
+        },
+        backends: {
+          shop: { origin: 'shop.example' },
+          eds: { origin: 'main--site--org.aem.live' },
+        },
+      };
+      let fetched;
+
+      beforeEach(() => {
+        fetched = [];
+        sinon.stub(console, 'info');
+        sinon.stub(globalThis, 'fetch').callsFake(async (url) => {
+          const { href, hostname } = new URL(url.toString());
+          if (hostname === 'config.aem.page') {
+            return Response.json({ public: { mixerConfig } });
+          }
+          fetched.push(href);
+          return new Response('ok', { headers: { 'content-type': 'text/plain' } });
+        });
+      });
+
+      afterEach(() => {
+        sinon.restore();
+      });
+
+      [
+        ['/shop/Shirt%20(Blue)', 'https://shop.example/shop/Shirt%20(Blue)'],
+        ['/eds/Shirt%20(Blue)', 'https://main--site--org.aem.live/eds/Shirt__Blue_'],
+        ['/missing/Shirt%20(Blue)', 'https://main--site--org.aem.live/missing/Shirt__Blue_'],
+        ['/other/Shirt%20(Blue)', 'https://main--site--org.aem.live/other/Shirt__Blue_'],
+      ].forEach(([path, expected]) => {
+        it(`routes ${path} by the original path and fetches ${expected}`, async () => {
+          const response = await main(new Request(`https://main--site--org.aem.network${path}`), {
+            env: { HLX_CONFIG_SERVICE_TOKEN: 'token' },
+          });
+          assert.strictEqual(response.status, 200);
+          assert.deepStrictEqual(fetched, [expected]);
+        });
+      });
+    });
   });
 });
