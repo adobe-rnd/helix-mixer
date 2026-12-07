@@ -193,6 +193,53 @@ describe('handler tests', () => {
     assert.strictEqual(res.headers.get('cf-cache-status'), null);
     assert.strictEqual(res.headers.get('x-other'), 'kept');
   });
+  describe('edge delivery path characters', () => {
+    const send = async (origin, pathname, search = '') => {
+      let sentUrl;
+      globalThis.fetch = async (url) => {
+        sentUrl = url.toString();
+        return new Response('', { status: 301, headers: { location: '/new' } });
+      };
+      const ctx = TEST_CONTEXT({
+        url: new URL(`https://www.example.com${pathname}${search}`),
+        config: {
+          protocol: 'https',
+          origin,
+          pathname,
+          inlineNav: false,
+          inlineFooter: false,
+        },
+      });
+      const res = await handler(ctx);
+      assert.strictEqual(res.status, 301);
+      assert.strictEqual(res.headers.get('location'), '/new');
+      return sentUrl;
+    };
+
+    ['main--site--org.aem.live', 'main--site--org.aem.page'].forEach((origin) => {
+      it(`replaces unsupported characters for ${origin}`, async () => {
+        assert.strictEqual(
+          await send(origin, '/shop/Shirt%20(Blue)', '?a=(1)'),
+          `https://${origin}/shop/Shirt__Blue_?a=(1)`,
+        );
+      });
+    });
+
+    it('leaves supported paths unchanged', async () => {
+      assert.strictEqual(
+        await send('main--site--org.aem.live', '/shop/Blue_Shirt-2'),
+        'https://main--site--org.aem.live/shop/Blue_Shirt-2',
+      );
+    });
+
+    it('keeps the path for other backends', async () => {
+      assert.strictEqual(
+        await send('backend.example', '/shop/Shirt%20(Blue)'),
+        'https://backend.example/shop/Shirt%20(Blue)',
+      );
+    });
+  });
+
   describe('site token scoping', () => {
     const siteToken = 'token hlxtst_site-token';
     let sentInit;
