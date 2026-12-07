@@ -215,13 +215,15 @@ export async function resolveConfig(ctx) {
     return null;
   }
 
+  // Default only omitted maps; preserve validation of supplied values.
+  const { patterns = {}, backends = {}, inlineFragments } = rawConfig;
+
   // simple validation to ensure the config matches required schema
   try {
-    if (typeof rawConfig !== 'object' || !rawConfig.patterns || !rawConfig.backends) {
+    if (typeof rawConfig !== 'object' || Array.isArray(rawConfig) || !patterns || !backends) {
       throw new Error('invalid config object');
     }
 
-    const { patterns, backends, inlineFragments } = rawConfig;
     if (!patterns || Object.values(patterns).some((p) => typeof p !== 'string')) {
       throw new Error('invalid pattern, expected type string');
     }
@@ -235,8 +237,6 @@ export async function resolveConfig(ctx) {
   } catch (e) {
     throw errorWithResponse(400, e.message);
   }
-
-  const { patterns, backends } = rawConfig;
 
   let pattern;
   let backendKey;
@@ -322,6 +322,8 @@ export async function resolveConfig(ctx) {
     origin: backend.origin,
     protocol: backend.protocol || protocol,
     ...rawConfig,
+    patterns,
+    backends,
   };
 
   return resolved;

@@ -62,14 +62,14 @@ Routing configuration is fetched from the AEM config service. The `public.mixerC
 
 ### Configuration Schema
 
-#### `patterns` (Required)
+#### `patterns` (Optional, defaults to `{}`)
 Maps URL path patterns to backend identifiers using glob syntax:
 - `*`: Matches any characters within a path segment (excluding `/`)
 - `**`: Matches any characters across multiple path segments
 - `default`: Fallback backend when no pattern matches
 - Patterns are matched by specificity (longest pattern first)
 
-#### `backends` (Required)
+#### `backends` (Optional, defaults to `{}`)
 Defines backend configurations:
 - `origin` (required): Target hostname or URL. May include a path prefix (e.g. `example.com/base`) as an alternative to `pathPrefix`.
 - `protocol` (optional): `"http"` or `"https"`, defaults to `"https"`

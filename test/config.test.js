@@ -451,6 +451,167 @@ describe('Configuration Pattern Tests with Code Execution', () => {
     });
   });
 
+  describe('Optional routing configuration', () => {
+    const siteKey = 'dev--optional-routing--org';
+
+    beforeEach(() => {
+      mockConfigs[siteKey] = { public: { mixerConfig: {} } };
+    });
+
+    afterEach(() => {
+      delete mockConfigs[siteKey];
+    });
+
+    const validConfigs = [
+      ['empty config', {}],
+      ['nav only', { inlineNav: true }],
+      ['footer only', { inlineFooter: true }],
+      ['nav and footer', { inlineNav: true, inlineFooter: true }],
+      ['fragments only', { inlineFragments: { paths: ['/fragments/'] } }],
+      ['patterns only', { patterns: {} }],
+      ['backends only', { backends: {} }],
+      ['explicit empty maps', { patterns: {}, backends: {} }],
+    ];
+
+    validConfigs.forEach(([name, mixerConfig]) => {
+      it(`should default to EDS with ${name}`, async () => {
+        mockConfigs[siteKey].public.mixerConfig = mixerConfig;
+        const config = await resolveConfig(createMockContext(siteKey, '/test'));
+
+        assert.strictEqual(config.origin, `${siteKey}.aem.live`);
+        assert.strictEqual(config.protocol, 'https');
+        assert.strictEqual(config.pathname, '/test');
+        assert.strictEqual(config.pattern, undefined);
+        assert.deepStrictEqual(config.patterns, {});
+        assert.deepStrictEqual(config.backends, {
+          default: { origin: `https://${siteKey}.aem.live` },
+        });
+        assert.strictEqual(config.inlineNav, mixerConfig.inlineNav);
+        assert.strictEqual(config.inlineFooter, mixerConfig.inlineFooter);
+        assert.deepStrictEqual(config.inlineFragments, mixerConfig.inlineFragments);
+      });
+    });
+
+    it('should preserve a custom default backend without patterns', async () => {
+      mockConfigs[siteKey].public.mixerConfig = {
+        inlineNav: true,
+        backends: { default: { origin: 'custom.example.com', pathPrefix: '/base' } },
+      };
+      const config = await resolveConfig(createMockContext(siteKey, '/test'));
+
+      assert.deepStrictEqual(config.patterns, {});
+      assert.strictEqual(config.origin, 'custom.example.com');
+      assert.strictEqual(config.pathname, '/base/test');
+      assert.strictEqual(config.inlineNav, true);
+    });
+
+    it('should preserve patterns and fall back to EDS without backends', async () => {
+      mockConfigs[siteKey].public.mixerConfig = {
+        patterns: { '/test/*': 'custom' },
+        inlineFooter: true,
+      };
+      const config = await resolveConfig(createMockContext(siteKey, '/test/page'));
+
+      assert.deepStrictEqual(config.patterns, { '/test/*': 'custom' });
+      assert.strictEqual(config.pattern, '/test/*');
+      assert.strictEqual(config.origin, `${siteKey}.aem.live`);
+      assert.deepStrictEqual(config.backends, {
+        custom: { origin: `https://${siteKey}.aem.live` },
+      });
+      assert.strictEqual(config.inlineFooter, true);
+    });
+
+    it('should route content images without routing maps', async () => {
+      mockConfigs[siteKey].public.mixerConfig = { inlineNav: true, inlineFooter: true };
+      const path = '/content-images/media_test.jpg';
+      const config = await resolveConfig(createMockContext(siteKey, path));
+
+      assert.strictEqual(config.origin, `${siteKey}.aem.live`);
+      assert.strictEqual(config.pathname, path);
+      assert.strictEqual(config.pattern, '**/content-images/media_*');
+      assert.deepStrictEqual(config.backends, {
+        __adobe_edge_content_images: { origin: `${siteKey}.aem.live` },
+      });
+    });
+
+    // These values are outside the documented schema but were historically accepted.
+    [[], ['backend'], true, 1, 'invalid'].forEach((patterns) => {
+      it(`should preserve previously accepted patterns: ${JSON.stringify(patterns)}`, async () => {
+        mockConfigs[siteKey].public.mixerConfig = {
+          patterns,
+          backends: { default: { origin: 'custom.example.com' } },
+        };
+        const config = await resolveConfig(createMockContext(siteKey, '/test'));
+
+        assert.strictEqual(config.patterns, patterns);
+        assert.strictEqual(config.origin, 'custom.example.com');
+        assert.strictEqual(config.pathname, '/test');
+      });
+    });
+
+    it('should preserve fallback routing with an empty backend array', async () => {
+      mockConfigs[siteKey].public.mixerConfig = { patterns: {}, backends: [] };
+      const config = await resolveConfig(createMockContext(siteKey, '/test'));
+
+      assert.ok(Array.isArray(config.backends));
+      assert.strictEqual(config.origin, `${siteKey}.aem.live`);
+    });
+
+    it('should preserve numeric backend identifiers with a backend array', async () => {
+      mockConfigs[siteKey].public.mixerConfig = {
+        patterns: { '/test': '0' },
+        backends: [{ origin: 'custom.example.com', pathPrefix: '/base' }],
+      };
+      const config = await resolveConfig(createMockContext(siteKey, '/test'));
+
+      assert.ok(Array.isArray(config.backends));
+      assert.strictEqual(config.pattern, '/test');
+      assert.strictEqual(config.origin, 'custom.example.com');
+      assert.strictEqual(config.pathname, '/base/test');
+    });
+
+    [null, false, 0, ''].forEach((value) => {
+      ['patterns', 'backends'].forEach((field) => {
+        [true, false].forEach((includeOtherMap) => {
+          it(`should preserve the error for ${field}: ${JSON.stringify(value)}, other map present: ${includeOtherMap}`, async () => {
+            mockConfigs[siteKey].public.mixerConfig = {
+              ...(includeOtherMap ? { patterns: {}, backends: {} } : {}),
+              [field]: value,
+            };
+            await assert.rejects(resolveConfig(createMockContext(siteKey, '/test')), (error) => {
+              assert.strictEqual(error.response.status, 400);
+              assert.strictEqual(error.message, 'invalid config object');
+              assert.strictEqual(error.response.headers.get('x-error'), 'invalid config object');
+              return true;
+            });
+          });
+        });
+      });
+    });
+
+    [[], 'invalid', 1, true].forEach((value) => {
+      it(`should reject a non-object mixerConfig: ${JSON.stringify(value)}`, async () => {
+        mockConfigs[siteKey].public.mixerConfig = value;
+        await assert.rejects(resolveConfig(createMockContext(siteKey, '/test')), (error) => {
+          assert.strictEqual(error.response.status, 400);
+          assert.strictEqual(error.message, 'invalid config object');
+          return true;
+        });
+      });
+    });
+
+    it('should preserve the error for null backend entries', async () => {
+      mockConfigs[siteKey].public.mixerConfig = { patterns: {}, backends: { default: null } };
+      await assert.rejects(resolveConfig(createMockContext(siteKey, '/test')), (error) => {
+        const message = "Cannot read properties of null (reading 'origin')";
+        assert.strictEqual(error.response.status, 400);
+        assert.strictEqual(error.message, message);
+        assert.strictEqual(error.response.headers.get('x-error'), message);
+        return true;
+      });
+    });
+  });
+
   describe('Error Handling and Edge Cases', () => {
     it('should handle missing configuration gracefully', async () => {
       const ctx = createMockContext('main--notfound--notfound', '/test');
