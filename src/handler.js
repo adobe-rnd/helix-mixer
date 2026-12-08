@@ -144,6 +144,9 @@ export default async function handler(ctx) {
     note(ctx, { lastModified: headers.get('last-modified') });
     headers.delete('content-length');
     headers.delete('content-encoding');
+    // Keep the cached CSP paired with its HTML, not the nonce from the discarded upstream body.
+    headers.delete('content-security-policy');
+    headers.delete('content-security-policy-report-only');
     await beresp.body?.cancel();
     return new Response(null, {
       status: 304,
