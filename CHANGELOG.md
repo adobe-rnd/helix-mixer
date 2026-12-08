@@ -1,3 +1,10 @@
+## [1.11.8](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.7...v1.11.8) (2026-12-08)
+
+
+### Bug Fixes
+
+* omit CSP headers from synthesized 304 responses ([e94ed3f](https://github.com/adobe-rnd/helix-mixer/commit/e94ed3f5c409dab7e5ed93e7ff470733008d4e96))
+
 ## [1.11.7](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.6...v1.11.7) (2026-12-08)
 
 
