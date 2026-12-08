@@ -1,3 +1,11 @@
+## [1.11.9](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.8...v1.11.9) (2026-12-08)
+
+
+### Bug Fixes
+
+* narrow Edge Delivery path rewriting and reject invalid paths locally ([869921f](https://github.com/adobe-rnd/helix-mixer/commit/869921f46ea5811bb38ef51567bb29523b617ca0))
+* preserve configured backend origin for leading slash paths ([2325ef4](https://github.com/adobe-rnd/helix-mixer/commit/2325ef44a0495f539ed728afc1c88c856c6fc0d6))
+
 ## [1.11.8](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.7...v1.11.8) (2026-12-08)
 
 
