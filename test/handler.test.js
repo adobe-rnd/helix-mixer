@@ -309,6 +309,7 @@ describe('handler tests', () => {
 
     const stubBackend = ({
       lastModified = true, navLastModified = true, navError = false, navStatus = 200,
+      pageHeaders = {},
     } = {}) => {
       const lm = (date) => (lastModified ? { 'last-modified': date } : {});
       sentHeaders = undefined;
@@ -337,6 +338,7 @@ describe('handler tests', () => {
             ...lm(OLD),
             'cache-control': 'max-age=7200',
             'cache-tag': 'page-key',
+            ...pageHeaders,
           },
         });
       };
@@ -383,6 +385,28 @@ describe('handler tests', () => {
       assert.strictEqual(res.headers.get('last-modified'), NEW);
       assert.strictEqual(res.headers.get('cache-control'), 'max-age=7200');
       assert.deepStrictEqual(res.headers.get('cache-tag').split(',').sort(), ['nav-key', 'page-key']);
+    });
+
+    ['content-security-policy', 'content-security-policy-report-only'].forEach((name) => {
+      const csp = "script-src 'nonce-new-nonce' 'strict-dynamic'";
+
+      it(`omits ${name} from a synthesized 304 to preserve the cached HTML's nonce`, async () => {
+        stubBackend({ pageHeaders: { [name]: csp } });
+        const res = await handler(makeCtx({ 'if-modified-since': NEW }));
+        assert.strictEqual(res.status, 304);
+        assert.strictEqual(res.headers.get(name), null);
+        assert.strictEqual(await res.text(), '');
+        assert.strictEqual(res.headers.get('last-modified'), NEW);
+        assert.strictEqual(res.headers.get('cache-control'), 'max-age=7200');
+      });
+
+      it(`preserves ${name} on a 200 response`, async () => {
+        stubBackend({ pageHeaders: { [name]: csp } });
+        const res = await handler(makeCtx({ 'if-modified-since': OLD }));
+        assert.strictEqual(res.status, 200);
+        assert.strictEqual(res.headers.get(name), csp);
+        assert.ok((await res.text()).includes('<nav>new</nav>'));
+      });
     });
 
     it('returns 200 when the inlined nav is newer than if-modified-since', async () => {
