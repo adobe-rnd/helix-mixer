@@ -68,33 +68,15 @@ export function isEdgeDeliveryHost(url) {
   return hostname.endsWith('.aem.page') || hostname.endsWith('.aem.live');
 }
 
-/** Characters Edge Delivery accepts in a path segment; it answers 404 for anything else. */
-const EDGE_PATH = /^[/A-Za-z0-9._-]*$/;
-const EDGE_SEGMENT_UNSUPPORTED = /[^A-Za-z0-9._-]/gu;
-
 /**
- * Rewrites a (percent-encoded) URL path so Edge Delivery can serve it: each segment is
- * decoded, then every character other than `A-Z a-z 0-9 . _ -` is replaced with `_`,
- * e.g. `/shop/Shirt%20(Blue)` becomes `/shop/Shirt__Blue_`. Such paths would always 404,
- * so this lets a site add redirects for them (redirect sources have the same limits).
- * Segments are decoded separately, so `%2F` stays within its segment. A segment that
- * isn't valid UTF-8 is kept encoded, so only its `%` signs are replaced.
+ * Replaces only spaces and parentheses (literal or percent-encoded) with `_`,
+ * so sites can redirect these paths on Edge Delivery. Other escapes stay encoded,
+ * including encoded separators, and are rejected by {@link validateEdgePath}.
  * @param {string} pathname
  * @returns {string}
  */
 export function toEdgePath(pathname) {
-  if (EDGE_PATH.test(pathname)) {
-    return pathname;
-  }
-  return pathname.split('/').map((segment) => {
-    let decoded = segment;
-    try {
-      decoded = decodeURIComponent(segment);
-    } catch {
-      // malformed escape: replace the raw characters
-    }
-    return decoded.replace(EDGE_SEGMENT_UNSUPPORTED, '_');
-  }).join('/');
+  return pathname.replace(/[() ]|%20|%28|%29/gi, '_');
 }
 
 /**
@@ -246,6 +228,22 @@ export function errorWithResponse(status, xError, body = '', headers = {}) {
   const response = errorResponse(status, xError, body, headers);
   const error = new ResponseError(xError, response);
   return error;
+}
+
+/**
+ * Rejects invalid paths locally with Edge Delivery's status, message and check order.
+ * @param {string} pathname - The rewritten URL pathname.
+ */
+export function validateEdgePath(pathname) {
+  if (!/^[/A-Za-z0-9._-]*$/.test(pathname)) {
+    throw errorWithResponse(404, 'Unsupported characters in path');
+  }
+  if (/\/\/|\.\.|\/\.\//.test(pathname)) {
+    throw errorWithResponse(400, 'Illegal path');
+  }
+  if (pathname.length > 950) {
+    throw errorWithResponse(400, 'Path too long (max length: 950)');
+  }
 }
 
 /**
