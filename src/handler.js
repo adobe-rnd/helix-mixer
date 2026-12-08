@@ -12,7 +12,7 @@
 
 import { note, noteBackend } from './log.js';
 import {
-  isEdgeDeliveryHost, isEdgeOrigin, isSiteToken, toEdgePath,
+  isEdgeDeliveryHost, isEdgeOrigin, isSiteToken, toEdgePath, validateEdgePath,
 } from './util.js';
 import { BACKEND_FETCH_TIMEOUT, fetchUpstream, readEnv } from './timeouts.js';
 import inlineResources, { canInline } from './inlines.js';
@@ -62,13 +62,13 @@ export default async function handler(ctx) {
     protocol, origin, pathname, backend,
   } = config;
 
-  const beurl = new URL(
-    `${pathname}${ctx.url.search}`,
-    `${protocol}://${origin}`,
-  );
+  // Keep the configured origin even when the path starts with `//`.
+  const beurl = new URL(`${protocol}://${origin}`);
+  beurl.pathname = pathname;
+  beurl.search = ctx.url.search;
   if (isEdgeDeliveryHost(beurl)) {
-    // Edge Delivery rejects other path characters, so map them to `_` (redirects can match it)
     beurl.pathname = toEdgePath(beurl.pathname);
+    validateEdgePath(beurl.pathname);
   }
   const isPipelineReq = beurl.origin === 'https://pipeline-cloudflare.adobecommerce.live';
 

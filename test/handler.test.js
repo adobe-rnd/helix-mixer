@@ -217,12 +217,82 @@ describe('handler tests', () => {
     };
 
     ['main--site--org.aem.live', 'main--site--org.aem.page'].forEach((origin) => {
-      it(`replaces unsupported characters for ${origin}`, async () => {
+      it(`replaces spaces and parentheses for ${origin}`, async () => {
         assert.strictEqual(
           await send(origin, '/shop/Shirt%20(Blue)', '?a=(1)'),
           `https://${origin}/shop/Shirt__Blue_?a=(1)`,
         );
       });
+    });
+
+    ['main--site--org.aem.live', 'main--site--org.aem.page'].forEach((origin) => {
+      [
+        ['/caf%C3%A9', 404, 'Unsupported characters in path'],
+        ['/a%F0%9F%98%80b', 404, 'Unsupported characters in path'],
+        ['/a%2Fb', 404, 'Unsupported characters in path'],
+        ['/a%5Cb', 404, 'Unsupported characters in path'],
+        ['/a%zz', 404, 'Unsupported characters in path'],
+        ['/a%E9b', 404, 'Unsupported characters in path'],
+        ['/a%2520b', 404, 'Unsupported characters in path'],
+        ['/a@b', 404, 'Unsupported characters in path'],
+        ['/a(1)@b', 404, 'Unsupported characters in path'],
+        ['/a//b', 400, 'Illegal path'],
+        ['//evil.example/x', 400, 'Illegal path'],
+        ['/a..b', 400, 'Illegal path'],
+        [`/${'a'.repeat(950)}`, 400, 'Path too long (max length: 950)'],
+        ['/a//b@', 404, 'Unsupported characters in path'],
+        [`/@${'a'.repeat(950)}`, 404, 'Unsupported characters in path'],
+        [`/..${'a'.repeat(950)}`, 400, 'Illegal path'],
+      ].forEach(([pathname, status, message]) => {
+        it(`rejects ${pathname.slice(0, 30)} locally with ${status} for ${origin}`, async () => {
+          let fetches = 0;
+          globalThis.fetch = async () => {
+            fetches += 1;
+            throw new Error('must not fetch invalid paths');
+          };
+          const ctx = TEST_CONTEXT({
+            url: new URL('https://www.example.com/original'),
+            config: { protocol: 'https', origin, pathname },
+          });
+          await assert.rejects(handler(ctx), (e) => {
+            assert.strictEqual(e.response.status, status);
+            assert.strictEqual(e.response.headers.get('x-error'), message);
+            return true;
+          });
+          assert.strictEqual(fetches, 0);
+        });
+      });
+    });
+
+    ['/a/./b', '/a/%2e/b'].forEach((pathname) => {
+      it(`normalizes dot segments before validating ${pathname}`, async () => {
+        assert.strictEqual(
+          await send('main--site--org.aem.live', pathname, '?a=(1)'),
+          'https://main--site--org.aem.live/a/b?a=(1)',
+        );
+      });
+    });
+
+    it('keeps the configured non-EDS backend for a leading // path', async () => {
+      assert.strictEqual(
+        await send('backend.example', '//evil.example/x', '?a=(1)'),
+        'https://backend.example//evil.example/x?a=(1)',
+      );
+    });
+
+    it('rewrites encoded parentheses and preserves the query', async () => {
+      assert.strictEqual(
+        await send('main--site--org.aem.live', '/a%20%28b%29', '?q=%20%28b%29'),
+        'https://main--site--org.aem.live/a__b_?q=%20%28b%29',
+      );
+    });
+
+    it('checks the rewritten length rather than the encoded length', async () => {
+      const pathname = `/${'%20'.repeat(949)}`;
+      assert.strictEqual(
+        await send('main--site--org.aem.live', pathname),
+        `https://main--site--org.aem.live/${'_'.repeat(949)}`,
+      );
     });
 
     it('leaves supported paths unchanged', async () => {
@@ -235,8 +305,8 @@ describe('handler tests', () => {
     ['backend.example', 'demo.adobeaem.workers.dev', 'main--site--org.aem.live.example.com'].forEach((origin) => {
       it(`keeps the path for ${origin}`, async () => {
         assert.strictEqual(
-          await send(origin, '/shop/Shirt%20(Blue)'),
-          `https://${origin}/shop/Shirt%20(Blue)`,
+          await send(origin, '/shop/Shirt%20(Blue)@%2F'),
+          `https://${origin}/shop/Shirt%20(Blue)@%2F`,
         );
       });
     });

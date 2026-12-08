@@ -135,17 +135,23 @@ Mixer doesn't enforce access itself: protected Edge Delivery sites check the req
 - Requests whose path contains `/content-images/media_` are always routed to `{ref}--{site}--{org}.aem.live`, regardless of configured patterns
 
 ### Edge Delivery Paths
-Edge Delivery (`*.aem.page`, `*.aem.live`) only serves paths made of `A-Z a-z 0-9 . _ - /` and answers 404 for any other character. When the backend is on one of those hosts, Mixer decodes each path segment and replaces every other character with `_` before fetching. Such a page can't exist there, but a site can add a redirect for it: use the rewritten path as the redirect source.
+For `*.aem.page` and `*.aem.live` backends, Mixer replaces only spaces and parentheses (`(`, `)`), including their percent-encoded forms (`%20`, `%28`, `%29`), with `_`. A site can add a redirect using the rewritten path as the redirect source. Other backend hosts are unchanged.
 
 | Request path | Fetched (and redirect source) |
 |---|---|
 | `/shop/shirt(blue)` | `/shop/shirt_blue_` |
 | `/shop/Shirt%20(Blue)` | `/shop/Shirt__Blue_` |
-| `/caf%C3%A9` | `/caf_` |
+| `/shop/Shirt%20%28Blue%29` | `/shop/Shirt__Blue_` |
 
 - Pattern matching uses the original path; the query string is unchanged
-- Each character becomes one `_` (runs aren't collapsed), so different paths can map to the same source
-- A segment that isn't valid UTF-8 is kept encoded: `/a%E9` becomes `/a_E9`
+- Each space or parenthesis becomes one `_` (runs aren't collapsed), so different paths can map to the same source
+- Other percent escapes are not decoded, including encoded slashes and malformed UTF-8
+- The configured backend host is preserved even for paths starting with `//`
+- Validation runs on normalized, rewritten URL paths: URL parsing removes dot segments, so `/a/./b` becomes `/a/b` (as in Edge Delivery)
+- Mixer rejects invalid normalized paths **without fetching the backend**, using Edge Delivery's check order and status:
+  - `404` for characters outside `A-Z a-z 0-9 . _ - /` (including remaining percent escapes)
+  - `400` for `//` (including a leading `//`) or remaining `..`, such as `/a..b`
+  - `400` for paths longer than 950 characters
 
 ### ACME / TLS Certificate Provisioning
 - `GET /.well-known/acme-challenge/{token}` is answered directly to support Let's Encrypt HTTP-01 challenges for custom domains

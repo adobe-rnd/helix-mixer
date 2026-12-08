@@ -21,6 +21,7 @@ import {
   isSiteToken,
   redactHeaders,
   toEdgePath,
+  validateEdgePath,
 } from '../src/util.js';
 
 describe('util tests', () => {
@@ -356,16 +357,51 @@ describe('util tests', () => {
       ['/shop/Blue_Shirt-2.json', '/shop/Blue_Shirt-2.json'],
       ['/shop/shirt(blue)', '/shop/shirt_blue_'],
       ['/shop/Shirt%20(Blue)', '/shop/Shirt__Blue_'],
-      ['/caf%C3%A9/men%C3%BC', '/caf_/men_'],
-      ['/a%F0%9F%98%80b', '/a_b'],
-      ['/a%2Fb/c', '/a_b/c'],
-      ['/a%zz/b', '/a_zz/b'],
-      ['/a%E9b', '/a_E9b'],
-      ["/~x!$&'*+,;=:@[]|^", '/_x_______________'],
+      ['/shop/Shirt%20%28Blue%29', '/shop/Shirt__Blue_'],
+      ['/a (1)  /b', '/a__1___/b'],
+      ['/caf%C3%A9/men%C3%BC', '/caf%C3%A9/men%C3%BC'],
+      ['/a%F0%9F%98%80b', '/a%F0%9F%98%80b'],
+      ['/a%2Fb/c', '/a%2Fb/c'],
+      ['/a%2fb/c', '/a%2fb/c'],
+      ['/a%zz/b', '/a%zz/b'],
+      ['/a%E9b', '/a%E9b'],
+      ['/a%2520b', '/a%2520b'],
+      ['/a%41b', '/a%41b'],
+      ["/~x!$&'*+,;=:@[]|^", "/~x!$&'*+,;=:@[]|^"],
       ['/a(1)/b(2).html', '/a_1_/b_2_.html'],
     ].forEach(([input, expected]) => {
       it(`rewrites ${input}`, () => {
         assert.strictEqual(toEdgePath(input), expected);
+      });
+    });
+  });
+
+  describe('validateEdgePath', () => {
+    ['/', '/shop/Blue_Shirt-2.json', `/${'a'.repeat(949)}`].forEach((pathname) => {
+      it(`accepts a valid path of length ${pathname.length}`, () => {
+        assert.doesNotThrow(() => validateEdgePath(pathname));
+      });
+    });
+
+    [
+      ['/caf%C3%A9', 404, 'Unsupported characters in path'],
+      ['/a%2Fb', 404, 'Unsupported characters in path'],
+      ['/a%zz', 404, 'Unsupported characters in path'],
+      ['/a@b', 404, 'Unsupported characters in path'],
+      ['/a//b', 400, 'Illegal path'],
+      ['/a..b', 400, 'Illegal path'],
+      ['/a/./b', 400, 'Illegal path'],
+      [`/${'a'.repeat(950)}`, 400, 'Path too long (max length: 950)'],
+      ['/a//b@', 404, 'Unsupported characters in path'],
+      [`/@${'a'.repeat(950)}`, 404, 'Unsupported characters in path'],
+      [`/..${'a'.repeat(950)}`, 400, 'Illegal path'],
+    ].forEach(([pathname, status, message]) => {
+      it(`rejects ${pathname.slice(0, 30)} (length ${pathname.length}) with ${status}`, () => {
+        assert.throws(() => validateEdgePath(pathname), (e) => {
+          assert.strictEqual(e.response.status, status);
+          assert.strictEqual(e.response.headers.get('x-error'), message);
+          return true;
+        });
       });
     });
   });

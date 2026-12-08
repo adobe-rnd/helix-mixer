@@ -160,6 +160,7 @@ describe('index tests', () => {
 
       [
         ['/shop/Shirt%20(Blue)', 'https://shop.example/shop/Shirt%20(Blue)'],
+        ['/shop/Shirt%20(Blue)@', 'https://shop.example/shop/Shirt%20(Blue)@'],
         ['/eds/Shirt%20(Blue)', 'https://main--site--org.aem.live/eds/Shirt__Blue_'],
         ['/missing/Shirt%20(Blue)', 'https://main--site--org.aem.live/missing/Shirt__Blue_'],
         ['/other/Shirt%20(Blue)', 'https://main--site--org.aem.live/other/Shirt__Blue_'],
@@ -170,6 +171,27 @@ describe('index tests', () => {
           });
           assert.strictEqual(response.status, 200);
           assert.deepStrictEqual(fetched, [expected]);
+        });
+      });
+
+      [
+        ['/eds/caf%C3%A9', 404, 'Unsupported characters in path'],
+        ['/missing/a%2Fb', 404, 'Unsupported characters in path'],
+        ['/other/a%zz', 404, 'Unsupported characters in path'],
+        ['/eds/a(1)@b', 404, 'Unsupported characters in path'],
+        ['/eds/a//b', 400, 'Illegal path'],
+        ['//evil.example/x', 400, 'Illegal path'],
+        ['/other/a..b', 400, 'Illegal path'],
+        [`/eds/${'a'.repeat(946)}`, 400, 'Path too long (max length: 950)'],
+        ['/eds/a//b@', 404, 'Unsupported characters in path'],
+      ].forEach(([path, status, message]) => {
+        it(`returns ${status} for ${path.slice(0, 30)} without a backend fetch`, async () => {
+          const response = await main(new Request(`https://main--site--org.aem.network${path}`), {
+            env: { HLX_CONFIG_SERVICE_TOKEN: 'token' },
+          });
+          assert.strictEqual(response.status, status);
+          assert.strictEqual(response.headers.get('x-error'), message);
+          assert.deepStrictEqual(fetched, []);
         });
       });
     });
