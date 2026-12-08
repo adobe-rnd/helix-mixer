@@ -237,6 +237,7 @@ describe('handler tests', () => {
         ['/a@b', 404, 'Unsupported characters in path'],
         ['/a(1)@b', 404, 'Unsupported characters in path'],
         ['/a//b', 400, 'Illegal path'],
+        ['//evil.example/x', 400, 'Illegal path'],
         ['/a..b', 400, 'Illegal path'],
         [`/${'a'.repeat(950)}`, 400, 'Path too long (max length: 950)'],
         ['/a//b@', 404, 'Unsupported characters in path'],
@@ -261,6 +262,22 @@ describe('handler tests', () => {
           assert.strictEqual(fetches, 0);
         });
       });
+    });
+
+    ['/a/./b', '/a/%2e/b'].forEach((pathname) => {
+      it(`normalizes dot segments before validating ${pathname}`, async () => {
+        assert.strictEqual(
+          await send('main--site--org.aem.live', pathname, '?a=(1)'),
+          'https://main--site--org.aem.live/a/b?a=(1)',
+        );
+      });
+    });
+
+    it('keeps the configured non-EDS backend for a leading // path', async () => {
+      assert.strictEqual(
+        await send('backend.example', '//evil.example/x', '?a=(1)'),
+        'https://backend.example//evil.example/x?a=(1)',
+      );
     });
 
     it('rewrites encoded parentheses and preserves the query', async () => {

@@ -232,12 +232,13 @@ export function errorWithResponse(status, xError, body = '', headers = {}) {
 
 /**
  * Rejects invalid paths locally with Edge Delivery's status, message and check order.
- * @param {string} pathname - The rewritten URL pathname.
+ * @param {string} pathname - The normalized, rewritten URL pathname.
  */
 export function validateEdgePath(pathname) {
   if (!/^[/A-Za-z0-9._-]*$/.test(pathname)) {
     throw errorWithResponse(404, 'Unsupported characters in path');
   }
+  // Mirror Edge Delivery's rule; URL normalization removes /./ before the handler calls us.
   if (/\/\/|\.\.|\/\.\//.test(pathname)) {
     throw errorWithResponse(400, 'Illegal path');
   }

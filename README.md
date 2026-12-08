@@ -146,9 +146,11 @@ For `*.aem.page` and `*.aem.live` backends, Mixer replaces only spaces and paren
 - Pattern matching uses the original path; the query string is unchanged
 - Each space or parenthesis becomes one `_` (runs aren't collapsed), so different paths can map to the same source
 - Other percent escapes are not decoded, including encoded slashes and malformed UTF-8
-- After rewriting, Mixer rejects invalid URL paths **without fetching the backend**, using Edge Delivery's check order and status:
+- The configured backend host is preserved even for paths starting with `//`
+- Validation runs on normalized, rewritten URL paths: URL parsing removes dot segments, so `/a/./b` becomes `/a/b` (as in Edge Delivery)
+- Mixer rejects invalid normalized paths **without fetching the backend**, using Edge Delivery's check order and status:
   - `404` for characters outside `A-Z a-z 0-9 . _ - /` (including remaining percent escapes)
-  - `400` for `//`, `..` or `/./`
+  - `400` for `//` (including a leading `//`) or remaining `..`, such as `/a..b`
   - `400` for paths longer than 950 characters
 
 ### ACME / TLS Certificate Provisioning

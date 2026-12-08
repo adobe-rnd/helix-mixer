@@ -180,6 +180,7 @@ describe('index tests', () => {
         ['/other/a%zz', 404, 'Unsupported characters in path'],
         ['/eds/a(1)@b', 404, 'Unsupported characters in path'],
         ['/eds/a//b', 400, 'Illegal path'],
+        ['//evil.example/x', 400, 'Illegal path'],
         ['/other/a..b', 400, 'Illegal path'],
         [`/eds/${'a'.repeat(946)}`, 400, 'Path too long (max length: 950)'],
         ['/eds/a//b@', 404, 'Unsupported characters in path'],

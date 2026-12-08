@@ -62,10 +62,10 @@ export default async function handler(ctx) {
     protocol, origin, pathname, backend,
   } = config;
 
-  const beurl = new URL(
-    `${pathname}${ctx.url.search}`,
-    `${protocol}://${origin}`,
-  );
+  // Keep the configured origin even when the path starts with `//`.
+  const beurl = new URL(`${protocol}://${origin}`);
+  beurl.pathname = pathname;
+  beurl.search = ctx.url.search;
   if (isEdgeDeliveryHost(beurl)) {
     beurl.pathname = toEdgePath(beurl.pathname);
     validateEdgePath(beurl.pathname);
