@@ -16,9 +16,11 @@ import {
   globToRegExp,
   hostGlobToRegExp,
   isCustomDomain,
+  isEdgeDeliveryHost,
   isEdgeOrigin,
   isSiteToken,
   redactHeaders,
+  toEdgePath,
 } from '../src/util.js';
 
 describe('util tests', () => {
@@ -330,6 +332,41 @@ describe('util tests', () => {
         },
       });
       assert.strictEqual(getEffectiveDomain(req), 'custom.example.com');
+    });
+  });
+
+  describe('isEdgeDeliveryHost', () => {
+    [
+      ['https://main--site--org.aem.live/', true],
+      ['https://main--site--org.aem.page/x', true],
+      ['http://main--site--org.aem.live/', true],
+      ['https://demo.adobeaem.workers.dev/', false],
+      ['https://main--site--org.aem.network/', false],
+      ['https://aem.live.example.com/', false],
+    ].forEach(([url, expected]) => {
+      it(`${expected ? 'accepts' : 'rejects'} ${url}`, () => {
+        assert.strictEqual(isEdgeDeliveryHost(new URL(url)), expected);
+      });
+    });
+  });
+
+  describe('toEdgePath', () => {
+    [
+      ['/', '/'],
+      ['/shop/Blue_Shirt-2.json', '/shop/Blue_Shirt-2.json'],
+      ['/shop/shirt(blue)', '/shop/shirt_blue_'],
+      ['/shop/Shirt%20(Blue)', '/shop/Shirt__Blue_'],
+      ['/caf%C3%A9/men%C3%BC', '/caf_/men_'],
+      ['/a%F0%9F%98%80b', '/a_b'],
+      ['/a%2Fb/c', '/a_b/c'],
+      ['/a%zz/b', '/a_zz/b'],
+      ['/a%E9b', '/a_E9b'],
+      ["/~x!$&'*+,;=:@[]|^", '/_x_______________'],
+      ['/a(1)/b(2).html', '/a_1_/b_2_.html'],
+    ].forEach(([input, expected]) => {
+      it(`rewrites ${input}`, () => {
+        assert.strictEqual(toEdgePath(input), expected);
+      });
     });
   });
 
