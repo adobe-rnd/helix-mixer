@@ -1,3 +1,11 @@
+## [1.11.7](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.6...v1.11.7) (2026-12-08)
+
+
+### Bug Fixes
+
+* only rewrite paths for aem.page and aem.live backends ([44a8e18](https://github.com/adobe-rnd/helix-mixer/commit/44a8e1821e0b94d4b0e1e0d9f8746a40b4347fb5))
+* replace path characters edge delivery rejects with _ ([d4d2edc](https://github.com/adobe-rnd/helix-mixer/commit/d4d2edc33fe03ba92c897cfde8e468f693b58299))
+
 ## [1.11.6](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.5...v1.11.6) (2026-12-07)
 
 
