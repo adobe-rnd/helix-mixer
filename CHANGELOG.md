@@ -1,3 +1,10 @@
+## [1.11.10](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.9...v1.11.10) (2026-12-09)
+
+
+### Bug Fixes
+
+* rewrite apostrophes plus signs and commas in Edge Delivery paths ([f397d5f](https://github.com/adobe-rnd/helix-mixer/commit/f397d5f2478a0762d4ae96377375326e79288a59))
+
 ## [1.11.9](https://github.com/adobe-rnd/helix-mixer/compare/v1.11.8...v1.11.9) (2026-12-08)
 
 
