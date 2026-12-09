@@ -135,16 +135,18 @@ Mixer doesn't enforce access itself: protected Edge Delivery sites check the req
 - Requests whose path contains `/content-images/media_` are always routed to `{ref}--{site}--{org}.aem.live`, regardless of configured patterns
 
 ### Edge Delivery Paths
-For `*.aem.page` and `*.aem.live` backends, Mixer replaces only spaces and parentheses (`(`, `)`), including their percent-encoded forms (`%20`, `%28`, `%29`), with `_`. A site can add a redirect using the rewritten path as the redirect source. Other backend hosts are unchanged.
+For `*.aem.page` and `*.aem.live` backends, Mixer replaces only spaces, parentheses (`(`, `)`), apostrophes (`'`), plus signs (`+`) and commas (`,`), including their percent-encoded forms (`%20`, `%28`, `%29`, `%27`, `%2B`, `%2C`, case-insensitive), with `_`. A site can add a redirect using the rewritten path as the redirect source. Other backend hosts are unchanged.
 
 | Request path | Fetched (and redirect source) |
 |---|---|
 | `/shop/shirt(blue)` | `/shop/shirt_blue_` |
 | `/shop/Shirt%20(Blue)` | `/shop/Shirt__Blue_` |
 | `/shop/Shirt%20%28Blue%29` | `/shop/Shirt__Blue_` |
+| `/shop/men's+shirts,blue` | `/shop/men_s_shirts_blue` |
+| `/shop/men%27s%2Bshirts%2Cblue` | `/shop/men_s_shirts_blue` |
 
 - Pattern matching uses the original path; the query string is unchanged
-- Each space or parenthesis becomes one `_` (runs aren't collapsed), so different paths can map to the same source
+- Each replaced character becomes one `_` (runs aren't collapsed), so different paths can map to the same source
 - Other percent escapes are not decoded, including encoded slashes and malformed UTF-8
 - The configured backend host is preserved even for paths starting with `//`
 - Validation runs on normalized, rewritten URL paths: URL parsing removes dot segments, so `/a/./b` becomes `/a/b` (as in Edge Delivery)

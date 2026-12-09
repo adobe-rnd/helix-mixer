@@ -226,6 +226,14 @@ describe('handler tests', () => {
     });
 
     ['main--site--org.aem.live', 'main--site--org.aem.page'].forEach((origin) => {
+      ["/shop/men's+shirts,blue", '/shop/men%27s%2Bshirts%2Cblue', '/shop/men%27s%2bshirts%2cblue'].forEach((pathname) => {
+        it(`rewrites apostrophes, plus signs and commas in ${pathname} for ${origin}`, async () => {
+          assert.strictEqual(
+            await send(origin, pathname, "?q='+,%27%2B%2C"),
+            `https://${origin}/shop/men_s_shirts_blue?q=%27+,%27%2B%2C`,
+          );
+        });
+      });
       [
         ['/caf%C3%A9', 404, 'Unsupported characters in path'],
         ['/a%F0%9F%98%80b', 404, 'Unsupported characters in path'],
@@ -236,6 +244,8 @@ describe('handler tests', () => {
         ['/a%2520b', 404, 'Unsupported characters in path'],
         ['/a@b', 404, 'Unsupported characters in path'],
         ['/a(1)@b', 404, 'Unsupported characters in path'],
+        ["/a'+,@b", 404, 'Unsupported characters in path'],
+        ['/a%2527%252B%252C', 404, 'Unsupported characters in path'],
         ['/a//b', 400, 'Illegal path'],
         ['//evil.example/x', 400, 'Illegal path'],
         ['/a..b', 400, 'Illegal path'],
@@ -305,8 +315,8 @@ describe('handler tests', () => {
     ['backend.example', 'demo.adobeaem.workers.dev', 'main--site--org.aem.live.example.com'].forEach((origin) => {
       it(`keeps the path for ${origin}`, async () => {
         assert.strictEqual(
-          await send(origin, '/shop/Shirt%20(Blue)@%2F'),
-          `https://${origin}/shop/Shirt%20(Blue)@%2F`,
+          await send(origin, "/shop/Shirt%20(Blue)'+,%27%2b%2c@%2F"),
+          `https://${origin}/shop/Shirt%20(Blue)'+,%27%2b%2c@%2F`,
         );
       });
     });

@@ -359,6 +359,11 @@ describe('util tests', () => {
       ['/shop/Shirt%20(Blue)', '/shop/Shirt__Blue_'],
       ['/shop/Shirt%20%28Blue%29', '/shop/Shirt__Blue_'],
       ['/a (1)  /b', '/a__1___/b'],
+      ["/shop/men's+shirts,blue", '/shop/men_s_shirts_blue'],
+      ['/shop/men%27s%2Bshirts%2Cblue', '/shop/men_s_shirts_blue'],
+      ['/shop/men%27s%2bshirts%2cblue', '/shop/men_s_shirts_blue'],
+      ["/a'+,/b", '/a___/b'],
+      ['/a%2527%252B%252C', '/a%2527%252B%252C'],
       ['/caf%C3%A9/men%C3%BC', '/caf%C3%A9/men%C3%BC'],
       ['/a%F0%9F%98%80b', '/a%F0%9F%98%80b'],
       ['/a%2Fb/c', '/a%2Fb/c'],
@@ -367,7 +372,7 @@ describe('util tests', () => {
       ['/a%E9b', '/a%E9b'],
       ['/a%2520b', '/a%2520b'],
       ['/a%41b', '/a%41b'],
-      ["/~x!$&'*+,;=:@[]|^", "/~x!$&'*+,;=:@[]|^"],
+      ["/~x!$&'*+,;=:@[]|^", '/~x!$&_*__;=:@[]|^'],
       ['/a(1)/b(2).html', '/a_1_/b_2_.html'],
     ].forEach(([input, expected]) => {
       it(`rewrites ${input}`, () => {
