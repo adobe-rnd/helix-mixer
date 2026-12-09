@@ -69,14 +69,15 @@ export function isEdgeDeliveryHost(url) {
 }
 
 /**
- * Replaces only spaces and parentheses (literal or percent-encoded) with `_`,
+ * Replaces only spaces, parentheses, apostrophes, plus signs and commas
+ * (literal or percent-encoded) with `_`,
  * so sites can redirect these paths on Edge Delivery. Other escapes stay encoded,
  * including encoded separators, and are rejected by {@link validateEdgePath}.
  * @param {string} pathname
  * @returns {string}
  */
 export function toEdgePath(pathname) {
-  return pathname.replace(/[() ]|%20|%28|%29/gi, '_');
+  return pathname.replace(/[() '+,]|%2[0789bc]/gi, '_');
 }
 
 /**
