@@ -58,7 +58,7 @@
     }
   },
   "devDependencies": {
-    "@adobe/eslint-config-helix": "3.0.33",
+    "@adobe/eslint-config-helix": "3.0.35",
     "@adobe/fetch": "4.3.2",
     "@adobe/helix-deploy": "14.5.6",
     "@adobe/helix-deploy-plugin-edge": "1.4.2",
